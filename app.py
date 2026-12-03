@@ -52,6 +52,7 @@ from support_agent.config import display_tz
 from support_agent.database import STATUS_DUPLICATE, STATUS_IN_PROGRESS, STATUS_PENDING, STATUS_RESOLVED
 from support_agent.demo import DEMO_TICKETS, run_demo
 from support_agent.ingest import VALID_TIERS, parse_raw_email
+from support_agent.email_inbox import imap_configured, sync_inbox
 from support_agent.sla import parse_iso, sla_status
 from support_agent.nexus import NexusStore, risk_assessment, frustration_index, generate_synthetic
 
@@ -496,6 +497,48 @@ def page_submit() -> None:
                     "message": message, "timestamp": ts_value})
 
     with tab_email:
+        st.markdown("### Gmail inbox sync")
+        st.caption("Fetch unseen messages from the configured Gmail/IMAP inbox and send them through the same NEXUS classification, duplicate-check and acknowledgement pipeline.")
+        if imap_configured():
+            sync_col, info_col = st.columns([1, 2])
+            with sync_col:
+                max_messages = st.number_input("Maximum emails per sync", min_value=1, max_value=100, value=20, step=1, key="imap_max_messages")
+                run_sync = st.button("↻ Sync Gmail Inbox", type="primary", key="sync_gmail_inbox")
+            with info_col:
+                st.success("IMAP is enabled and configured. Only unseen emails are fetched.")
+                st.caption("Successfully processed messages are marked as read. Failed messages remain unread for a later retry. Previously processed Message-IDs are skipped.")
+            if run_sync:
+                try:
+                    with st.spinner("Connecting to the support inbox and processing unseen emails…"):
+                        sync_result = sync_inbox(agent, max_messages=int(max_messages))
+                    st.markdown("#### Inbox sync results")
+                    m1, m2, m3, m4 = st.columns(4)
+                    m1.metric("Fetched", sync_result.get("fetched", 0))
+                    m2.metric("New tickets", sync_result.get("ingested", 0))
+                    m3.metric("Skipped", sync_result.get("skipped", 0))
+                    m4.metric("Failed", sync_result.get("failed", 0))
+                    synced_tickets = sync_result.get("tickets", [])
+                    if synced_tickets:
+                        st.markdown("**Tickets created from inbox emails**")
+                        for item in synced_tickets:
+                            ticket_id = item.get("ticket_id")
+                            st.write(f"- `{ticket_id}`" + (" · exact resubmission detected" if item.get("exact_resubmission") else ""))
+                    if sync_result.get("failed", 0):
+                        st.warning("Some emails could not be processed. They remain unread so you can retry after fixing the issue.")
+                        for error in sync_result.get("errors", []):
+                            st.caption(f"Sync error: {error}")
+                    elif sync_result.get("ingested", 0) or sync_result.get("skipped", 0):
+                        st.success("Inbox sync completed.")
+                    else:
+                        st.info("No unseen emails were found in the configured inbox.")
+                except Exception as exc:
+                    st.error(f"Gmail inbox sync failed: {type(exc).__name__}: {str(exc)[:180]}")
+        else:
+            st.warning("Gmail inbox sync is not configured. Add ENABLE_EMAIL_INGESTION=true and the IMAP_HOST, IMAP_PORT, IMAP_USER, IMAP_PASSWORD secrets in Streamlit Cloud → Settings → Secrets. Do not paste passwords into this page or chat.")
+
+        st.divider()
+        st.markdown("### Manual email intake")
+        st.caption("Use this only when you want to paste an email manually. It does not fetch messages from Gmail.")
         sample = (
             "From: Asha Verma <asha.verma@example.com>\n"
             "Subject: Charged twice for my annual plan\n"
@@ -883,4 +926,5 @@ with st.sidebar:
     st.caption(f"{len(agent.list_tickets())} tickets stored")
     st.caption("LOCAL OPERATIONS · NO EMAIL SENT")
 PAGES[choice]()
+
 
