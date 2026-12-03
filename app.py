@@ -327,7 +327,24 @@ def render_ticket(t: dict, show_ack: bool = True) -> None:
     st.markdown("**Customer message**")
     st.text(t["message"])
     if show_ack:
-        st.markdown(f"**Automated acknowledgement** &nbsp; {badge('SIMULATED - not sent', '#667085')}", unsafe_allow_html=True)
+        # The agent updates ack_status in SQLite after attempting SMTP delivery.
+        # Read that persisted status instead of showing a hardcoded simulated badge.
+        ack_status = str(t.get("ack_status") or "").strip()
+        normalized_status = ack_status.lower()
+
+        if normalized_status in {"sent by smtp", "sent", "delivered"}:
+            delivery_badge = badge("SENT BY SMTP", "#12B76A")
+        elif "failed" in normalized_status or "error" in normalized_status:
+            delivery_badge = badge("EMAIL FAILED", "#D92D20")
+        elif "mock" in normalized_status or "simulated" in normalized_status:
+            delivery_badge = badge("SIMULATED - not sent", "#667085")
+        else:
+            delivery_badge = badge("DELIVERY STATUS UNKNOWN", "#667085")
+
+        st.markdown(
+            f"**Automated acknowledgement** &nbsp; {delivery_badge}",
+            unsafe_allow_html=True,
+        )
         st.markdown(f'<div class="ack">{esc(t["acknowledgement"])}</div>', unsafe_allow_html=True)
 
 
