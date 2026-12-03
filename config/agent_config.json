@@ -1,0 +1,23 @@
+{
+  "_comment": "Tunable thresholds for the classifier. All values have safe built-in defaults.",
+  "display_utc_offset_minutes": 330,
+  "sentiment": {
+    "positive_threshold": 0.05,
+    "negative_threshold": -0.05,
+    "strong_negative_threshold": -0.4
+  },
+  "duplicates": {
+    "window_minutes": 60,
+    "text_similarity_threshold": 0.6,
+    "same_category_threshold": 0.4,
+    "shared_identifier_threshold": 0.25
+  },
+  "severity": {
+    "high_value_amount": {"INR": 50000, "USD": 1000, "EUR": 1000, "GBP": 1000},
+    "repeat_charge_count": 3
+  },
+  "limits": {
+    "max_message_chars": 10000,
+    "min_words_for_confident_triage": 4
+  }
+}

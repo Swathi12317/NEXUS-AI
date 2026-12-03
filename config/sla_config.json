@@ -1,0 +1,10 @@
+{
+  "_comment": "Edit first_response_minutes to change SLA targets. Changes apply on the next app/API start.",
+  "priorities": {
+    "P1": {"label": "Critical", "first_response_minutes": 15},
+    "P2": {"label": "High",     "first_response_minutes": 60},
+    "P3": {"label": "Medium",   "first_response_minutes": 240},
+    "P4": {"label": "Low",      "first_response_minutes": 1440}
+  },
+  "vip_tiers": ["Enterprise", "VIP"]
+}
