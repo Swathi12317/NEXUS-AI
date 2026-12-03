@@ -222,6 +222,14 @@ SIGNAL_DEFS: tuple = (
         ),
     ),
     SignalDef(
+        "payment_debited_order_unpaid", "Payment debited but order unpaid", "Billing", "Billing Department", 2, 79,
+        _p(
+            r"\b(?:amount|money|payment|funds)\b[^.!?]{0,60}\b(?:deducted|debited|taken)\b[^.!?]{0,100}\b(?:order|booking|purchase)\b[^.!?]{0,60}\b(?:unpaid|not paid|pending|failed|unsuccessful)\b",
+            r"\b(?:order|booking|purchase)\b[^.!?]{0,60}\b(?:unpaid|not paid|payment pending)\b[^.!?]{0,100}\b(?:deducted|debited|charged)\b",
+            r"\b(?:amount|money|payment)\b[^.!?]{0,60}\b(?:deducted|debited)\b[^.!?]{0,100}\b(?:order|booking|purchase)\b[^.!?]{0,60}\b(?:not showing|still showing|shows as)\b[^.!?]{0,30}\b(?:unpaid|pending|failed)\b",
+        ),
+    ),
+    SignalDef(
         "payment_failure", "Payment failure", "Billing", "Billing Department", 3, 70,
         _p(
             r"\bpayments?\b[^.!?]{0,30}\b(?:fail(?:ed|s|ing|ure)?|declin(?:ed|es|ing)|not (?:going through|working|processing|processed|successful)|rejected|stuck|error)\b",
