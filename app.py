@@ -13,6 +13,40 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+
+# ---------------------------------------------------------------- email config ---
+# Streamlit Community Cloud stores deployment credentials in st.secrets.
+# The support_agent configuration reads environment variables, so copy the
+# approved secret values into os.environ before importing support_agent.
+_EMAIL_SECRET_KEYS = (
+    "ENABLE_EMAIL_DELIVERY",
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USE_TLS",
+    "SMTP_USE_SSL",
+    "SMTP_USER",
+    "SMTP_PASSWORD",
+    "SMTP_FROM",
+    "SMTP_TIMEOUT_SECONDS",
+    "ENABLE_EMAIL_INGESTION",
+    "IMAP_HOST",
+    "IMAP_PORT",
+    "IMAP_USER",
+    "IMAP_PASSWORD",
+    "IMAP_MAILBOX",
+    "IMAP_TIMEOUT_SECONDS",
+)
+
+try:
+    for _secret_key in _EMAIL_SECRET_KEYS:
+        _secret_value = st.secrets.get(_secret_key)
+        if _secret_value is not None:
+            os.environ[_secret_key] = str(_secret_value)
+except Exception:
+    # Local development may not have Streamlit secrets configured.
+    # In that case, existing environment variables / .env remain in use.
+    pass
+
 from support_agent import SupportTicketAgent, ValidationError
 from support_agent.config import display_tz
 from support_agent.database import STATUS_DUPLICATE, STATUS_IN_PROGRESS, STATUS_PENDING, STATUS_RESOLVED
@@ -832,3 +866,4 @@ with st.sidebar:
     st.caption(f"{len(agent.list_tickets())} tickets stored")
     st.caption("LOCAL OPERATIONS · NO EMAIL SENT")
 PAGES[choice]()
+
